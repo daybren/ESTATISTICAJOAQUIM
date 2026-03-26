@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jornada Estatística - PIBID 2026</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        mono: ['Roboto Mono', 'monospace'],
+                    },
+                    colors: {
+                        trena: {
+                            light: '#ffe169',
+                            DEFAULT: '#ffcc00',
+                            dark: '#e6b800',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Fundo de papel milimetrado sutil e bloqueio de rolagem geral */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: #f8fafc;
+            background-image: 
+                linear-gradient(#e2e8f0 1px, transparent 1px),
+                linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Efeito visual de régua/trena - mais fino para economizar espaço */
+        .ruler-top {
+            background-color: #ffcc00;
+            background-image: 
+                repeating-linear-gradient(to right, transparent, transparent 9px, #000 9px, #000 10px),
+                repeating-linear-gradient(to right, transparent, transparent 49px, #000 49px, #000 50px);
+            background-size: 100% 6px, 100% 12px;
+            background-position: top;
+            background-repeat: no-repeat;
+            border-bottom: 3px solid #1e293b;
+            flex-shrink: 0;
+        }
+
+        .ruler-bottom {
+            background-color: #ffcc00;
+            background-image: 
+                repeating-linear-gradient(to right, transparent, transparent 9px, #000 9px, #000 10px),
+                repeating-linear-gradient(to right, transparent, transparent 49px, #000 49px, #000 50px);
+            background-size: 100% 6px, 100% 12px;
+            background-position: bottom;
+            background-repeat: no-repeat;
+            border-top: 3px solid #1e293b;
+            flex-shrink: 0;
+        }
+
+        .ruler-vertical {
+            background-color: #ffcc00;
+            background-image: 
+                repeating-linear-gradient(to bottom, transparent, transparent 9px, #000 9px, #000 10px),
+                repeating-linear-gradient(to bottom, transparent, transparent 49px, #000 49px, #000 50px);
+            background-size: 6px 100%, 12px 100%;
+            background-position: left;
+            background-repeat: no-repeat;
+        }
+
+        /* Animações */
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        .slide-up { animation: slideUp 0.4s ease-out forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Frações matemáticas */
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 0.5rem;
+        }
+        .fraction span:first-child {
+            border-bottom: 2px solid #1e293b;
+            padding: 0 0.25rem 0.05rem;
+        }
+        .fraction span:last-child { padding-top: 0.05rem; }
+
+        /* Esconder telas inativas */
+        .screen { display: none; height: 100%; }
+        .screen.active { display: flex; flex-direction: column; }
+        
+        /* Custom Scrollbar para elementos internos */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Otimização para 1366x768 */
+        main {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        #progress-container {
+            flex-shrink: 0;
+        }
+
+        .screen-content-wrapper {
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-800">
+
+    <!-- Barra Trena Superior Decorativa (Mais fina) -->
+    <div class="h-3 w-full ruler-top shadow-sm"></div>
+
+    <!-- Container Principal -->
+    <main class="w-full max-w-full px-2 py-2">
+        
+        <!-- Indicador de Progresso (Mais compacto) -->
+        <div id="progress-container" class="hidden w-full mb-2 fade-in">
+            <div class="flex justify-between items-center relative max-w-4xl mx-auto px-2">
+                <div class="absolute left-2 top-1/2 transform -translate-y-1/2 w-full h-0.5 bg-slate-300 -z-10 rounded-full" style="width: calc(100% - 1rem);"></div>
+                <div id="progress-bar" class="absolute left-2 top-1/2 transform -translate-y-1/2 h-0.5 bg-slate-800 -z-10 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                
+                <!-- Steps Dots -->
+                <div class="step-dot flex flex-col items-center" data-step="1">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 border-slate-800 bg-trena text-slate-900 transition-colors">1</div>
+                    <span class="text-[8px] mt-0.5 font-bold text-slate-700 uppercase">Intro</span>
+                </div>
+                <div class="step-dot flex flex-col items-center" data-step="2">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 border-slate-300 bg-white text-slate-400 transition-colors">2</div>
+                    <span class="text-[8px] mt-0.5 font-bold text-slate-400 uppercase">Média</span>
+                </div>
+                <div class="step-dot flex flex-col items-center" data-step="3">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 border-slate-300 bg-white text-slate-400 transition-colors">3</div>
+                    <span class="text-[8px] mt-0.5 font-bold text-slate-400 uppercase">Moda</span>
+                </div>
+                <div class="step-dot flex flex-col items-center" data-step="4">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 border-slate-300 bg-white text-slate-400 transition-colors">4</div>
+                    <span class="text-[8px] mt-0.5 font-bold text-slate-400 uppercase">Var</span>
+                </div>
+                <div class="step-dot flex flex-col items-center" data-step="5">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 border-slate-300 bg-white text-slate-400 transition-colors">5</div>
+                    <span class="text-[8px] mt-0.5 font-bold text-slate-400 uppercase">Desvio</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Container das telas -->
+        <div class="screen-content-wrapper">
+            
+            <!-- ==================== TELA 0: SPLASH PIBID ==================== -->
+            <div id="screen-0" class="screen active justify-center items-center">
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden w-full max-w-sm slide-up border-4 border-slate-800 flex flex-col h-auto">
+                    <div class="h-3 w-full ruler-bottom"></div>
+                    <div class="p-4 text-center flex flex-col justify-center">
+                        <div class="inline-flex items-center justify-center w-16 h-16 bg-trena rounded-full mx-auto mb-3 border-4 border-slate-800 shadow-inner">
+                            <i data-lucide="graduation-cap" class="w-8 h-8 text-slate-900"></i>
+                        </div>
+                        <h1 class="text-3xl font-black text-slate-900 tracking-tight mb-1 uppercase">PIBID <span class="text-trena-dark">2026</span></h1>
+                        <h2 class="text-base text-slate-600 font-semibold mb-2">Jornada Prática de Estatística</h2>
+                        
+                        <p class="text-xs text-slate-500 mb-3 px-2">
+                            Prepare sua fita métrica! Vamos descobrir a média, moda, variância e desvio padrão das alturas da nossa turma.
+                        </p>
+
+                        <button onclick="setStep(1)" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center transition-all shadow-md text-sm group">
+                            Iniciar Atividade <i data-lucide="arrow-right" class="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+                    <div class="h-2 w-full ruler-top"></div>
+                </div>
+            </div>
+
+            <!-- ==================== TELA 1: INTRODUÇÃO ==================== -->
+            <div id="screen-1" class="screen">
+                <div class="bg-white rounded-xl shadow-lg border border-slate-200 slide-up flex flex-col h-full overflow-hidden">
+                    
+                    <div class="p-2 flex-shrink-0 border-b border-slate-100">
+                        <h2 class="text-lg font-black text-slate-800 text-center flex items-center justify-center">
+                            <i data-lucide="ruler" class="mr-1.5 w-5 h-5 text-trena-dark"></i> O Que Vamos Medir?
+                        </h2>
+                    </div>
+                    
+                    <div class="p-2 flex-1 overflow-y-auto min-h-0">
+                        <div class="grid grid-cols-2 gap-2 max-w-4xl mx-auto w-full">
+                            <div class="bg-slate-50 p-2 rounded-lg border-l-4 border-blue-500 shadow-sm flex flex-col justify-center">
+                                <h3 class="font-bold text-blue-800 flex items-center text-xs mb-0.5">
+                                    <i data-lucide="calculator" class="w-3 h-3 mr-1"></i> Média (x̄)
+                                </h3>
+                                <p class="text-xs text-slate-600 leading-tight">O "ponto de equilíbrio". Somamos todas as alturas e dividimos pela quantidade de alunos.</p>
+                            </div>
+
+                            <div class="bg-slate-50 p-2 rounded-lg border-l-4 border-emerald-500 shadow-sm flex flex-col justify-center">
+                                <h3 class="font-bold text-emerald-800 flex items-center text-xs mb-0.5">
+                                    <i data-lucide="bar-chart-2" class="w-3 h-3 mr-1"></i> Moda (Mo)
+                                </h3>
+                                <p class="text-xs text-slate-600 leading-tight">A altura que mais se repete na turma. A medida "mais popular".</p>
+                            </div>
+
+                            <div class="bg-slate-50 p-2 rounded-lg border-l-4 border-amber-500 shadow-sm flex flex-col justify-center">
+                                <h3 class="font-bold text-amber-800 flex items-center text-xs mb-0.5">
+                                    <i data-lucide="activity" class="w-3 h-3 mr-1"></i> Variância (σ²)
+                                </h3>
+                                <p class="text-xs text-slate-600 leading-tight">Mede o quão espalhadas estão as alturas em relação à média (em metros quadrados).</p>
+                            </div>
+
+                            <div class="bg-slate-50 p-2 rounded-lg border-l-4 border-rose-500 shadow-sm flex flex-col justify-center">
+                                <h3 class="font-bold text-rose-800 flex items-center text-xs mb-0.5">
+                                    <i data-lucide="move-horizontal" class="w-3 h-3 mr-1"></i> Desvio Padrão (σ)
+                                </h3>
+                                <p class="text-xs text-slate-600 leading-tight">Raiz da variância. Mostra a variação média real das alturas (retorna para metros).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-slate-50 flex-shrink-0 flex justify-center border-t border-slate-200">
+                        <button onclick="setStep(2)" class="bg-trena hover:bg-trena-dark text-slate-900 font-bold py-1.5 px-4 rounded-full flex items-center transition-all shadow-sm border border-slate-900 group text-sm">
+                            Começar <i data-lucide="arrow-right" class="ml-1.5 w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TELA 2: MÉDIA ==================== -->
+            <div id="screen-2" class="screen">
+                <div class="bg-white rounded-xl shadow-lg border border-slate-200 slide-up flex flex-col h-full overflow-hidden">
+                    <div class="p-2 flex-shrink-0 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="text-base font-black text-slate-800 flex items-center m-0">
+                            <span class="bg-blue-100 text-blue-600 p-1 rounded-lg mr-2"><i data-lucide="calculator" class="w-4 h-4"></i></span>
+                            1. Média (x̄)
+                        </h2>
+                    </div>
+
+                    <div class="flex-1 min-h-0 p-2 overflow-hidden">
+                        <div class="grid grid-cols-2 gap-2 h-full">
+                            <!-- Painel Esquerdo: Input e Lista -->
+                            <div class="bg-slate-50 rounded-lg border border-slate-300 shadow-inner flex flex-col relative overflow-hidden h-full">
+                                <div class="absolute left-0 top-0 bottom-0 w-1 ruler-vertical"></div>
+                                
+                                <div class="p-2 pl-3 flex flex-col h-full">
+                                    <form id="form-altura" class="mb-1.5 flex-shrink-0">
+                                        <label class="block text-[10px] font-bold text-slate-700 mb-0.5 uppercase tracking-wide">
+                                            Altura (Ex: 1,75)
+                                        </label>
+                                        <div class="flex shadow-sm rounded-lg h-8">
+                                            <input type="text" id="input-altura" placeholder="1,75" autocomplete="off" class="flex-1 px-2 border border-slate-300 border-r-0 rounded-l-lg focus:ring-0 focus:border-trena outline-none font-mono text-sm">
+                                            <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-white px-2 rounded-r-lg font-bold transition-colors border border-slate-800 border-l-0">
+                                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    <div class="flex justify-between items-center mb-1 flex-shrink-0">
+                                        <h4 class="font-bold text-slate-700 text-xs">Registro</h4>
+                                        <span class="bg-slate-800 text-trena py-0.5 px-1.5 rounded-full text-[8px] font-bold" id="contador-alunos">n = 0</span>
+                                    </div>
+                                    
+                                    <div class="flex-1 overflow-y-auto pr-1 bg-white border border-slate-200 rounded-lg p-1 min-h-0" id="lista-alturas">
+                                        <div class="h-full flex items-center justify-center">
+                                            <p class="text-slate-400 text-xs italic text-center">Nenhuma medida.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Painel Direito: Cálculo -->
+                            <div class="flex flex-col justify-center items-center p-2 bg-blue-50/50 rounded-lg border border-blue-200 h-full">
+                                <h3 class="font-bold text-blue-800 text-xs mb-2 uppercase tracking-wide">Cálculo em Tempo Real</h3>
+                                
+                                <div class="text-lg font-serif text-slate-800 mb-2 flex items-center bg-white py-1.5 px-2 rounded-lg shadow-sm border border-blue-100">
+                                    <span>x̄ = </span>
+                                    <div class="fraction text-xs">
+                                        <span>x₁ + x₂ + ... + xₙ</span>
+                                        <span>n</span>
+                                    </div>
+                                </div>
+
+                                <div id="container-calculo-media" class="w-full text-center hidden fade-in flex flex-col items-center">
+                                    <div class="text-slate-600 font-mono text-xs overflow-x-auto whitespace-nowrap pb-1 w-full max-w-xs flex justify-center mb-1">
+                                        <span>x̄ = </span>
+                                        <div class="fraction text-xs">
+                                            <span id="soma-string-media">...</span>
+                                            <span id="denominador-media">...</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="bg-white p-2 rounded-lg shadow-sm border-l-4 border-trena w-full max-w-[160px]">
+                                        <p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Média da Turma</p>
+                                        <p class="text-2xl font-black text-slate-800 leading-none"><span id="resultado-media">0.00</span><span class="text-xs text-slate-500 font-normal ml-0.5">m</span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-slate-50 flex-shrink-0 flex justify-between items-center border-t border-slate-200">
+                        <button onclick="setStep(1)" class="text-slate-500 hover:text-slate-800 font-bold flex items-center text-xs">
+                            <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i> Voltar
+                        </button>
+                        <button id="btn-avancar-media" onclick="setStep(3)" disabled class="bg-slate-200 text-slate-400 font-bold py-1 px-3 rounded-full flex items-center transition-all cursor-not-allowed text-xs">
+                            Inserir 2+ <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TELA 3: MODA ==================== -->
+            <div id="screen-3" class="screen">
+                <div class="bg-white rounded-xl shadow-lg border border-slate-200 slide-up flex flex-col h-full overflow-hidden">
+                    <div class="p-2 flex-shrink-0 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="text-base font-black text-slate-800 flex items-center m-0">
+                            <span class="bg-emerald-100 text-emerald-600 p-1 rounded-lg mr-2"><i data-lucide="bar-chart-2" class="w-4 h-4"></i></span>
+                            2. Moda (Mo)
+                        </h2>
+                    </div>
+
+                    <div class="flex-1 min-h-0 p-2 overflow-hidden flex flex-col justify-center">
+                        <div class="bg-emerald-50/50 p-3 rounded-lg border border-emerald-200 text-center relative overflow-hidden flex-1 flex flex-col max-w-4xl mx-auto w-full">
+                            <p class="text-slate-700 mb-2 text-xs flex-shrink-0">A moda é o valor que aparece com mais frequência.</p>
+                            
+                            <div class="mb-2 flex-1 flex flex-col min-h-0">
+                                <p class="text-[8px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex-shrink-0">Rol de Alturas (Ordenado)</p>
+                                <div class="overflow-y-auto flex-1 min-h-0 p-1 bg-white/50 rounded-lg border border-emerald-100/50">
+                                    <div id="container-rol-moda" class="flex flex-wrap justify-center gap-1 content-start">
+                                        <!-- Injetado via JS -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-3 rounded-lg shadow-sm border-b-4 border-emerald-500 w-full max-w-[240px] mx-auto flex-shrink-0 mt-1">
+                                <p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Moda Encontrada</p>
+                                <div id="resultado-moda" class="text-xl font-black text-slate-800 mb-0.5 leading-tight">
+                                    <!-- Injetado via JS -->
+                                </div>
+                                <p id="tipo-moda" class="text-emerald-600 font-bold bg-emerald-100 inline-block px-2 py-0.5 rounded-full text-[8px] uppercase">
+                                    <!-- Injetado via JS -->
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-slate-50 flex-shrink-0 flex justify-between items-center border-t border-slate-200">
+                        <button onclick="setStep(2)" class="text-slate-500 hover:text-slate-800 font-bold flex items-center text-xs">
+                            <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i> Média
+                        </button>
+                        <button onclick="setStep(4)" class="bg-slate-900 hover:bg-slate-800 text-trena font-bold py-1 px-3 rounded-full flex items-center transition-all shadow-sm text-xs group">
+                            Variância <i data-lucide="arrow-right" class="w-3 h-3 ml-1 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TELA 4: VARIÂNCIA ==================== -->
+            <div id="screen-4" class="screen">
+                <div class="bg-white rounded-xl shadow-lg border border-slate-200 slide-up flex flex-col h-full overflow-hidden">
+                    <div class="p-2 flex-shrink-0 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="text-base font-black text-slate-800 flex items-center m-0">
+                            <span class="bg-amber-100 text-amber-600 p-1 rounded-lg mr-2"><i data-lucide="activity" class="w-4 h-4"></i></span>
+                            3. Variância (σ²)
+                        </h2>
+                    </div>
+
+                    <div class="flex-1 min-h-0 p-2 overflow-hidden flex flex-col">
+                        <div class="flex flex-col h-full bg-amber-50/30 rounded-lg border border-amber-200">
+                            
+                            <!-- Cabeçalho da Variância -->
+                            <div class="flex-shrink-0 flex flex-col items-center justify-between bg-white px-2 py-2 rounded-t-lg border-b border-amber-100">
+                                <div class="flex items-center text-base font-serif text-slate-800">
+                                    <span class="font-bold mr-1 text-xs">σ² = </span>
+                                    <div class="fraction text-xs">
+                                        <span>Σ(xᵢ - x̄)²</span>
+                                        <span>n</span>
+                                    </div>
+                                </div>
+                                <div class="mt-1 flex items-center bg-slate-800 text-white px-2 py-1 rounded-lg">
+                                    <span class="text-[8px] uppercase tracking-wider text-slate-300 mr-1">Média(x̄):</span>
+                                    <span class="font-mono font-bold text-trena text-xs" id="ref-media-variancia">0.00m</span>
+                                </div>
+                            </div>
+
+                            <!-- Tabela com Scroll Independente -->
+                            <div class="flex-1 min-h-0 overflow-y-auto bg-white">
+                                <table class="w-full text-xs text-left relative">
+                                    <thead class="bg-amber-100 text-amber-900 font-bold uppercase text-[8px] tracking-wider sticky top-0 shadow-sm z-10">
+                                        <tr>
+                                            <th class="px-2 py-1">Aluno</th>
+                                            <th class="px-2 py-1">xᵢ</th>
+                                            <th class="px-2 py-1 hidden sm:table-cell">xᵢ - x̄</th>
+                                            <th class="px-2 py-1 bg-amber-200">(xᵢ - x̄)²</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabela-variancia" class="divide-y divide-amber-50">
+                                        <!-- JS INJECT -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Rodapé da Tabela e Resultado Final -->
+                            <div class="flex-shrink-0 bg-slate-50 rounded-b-lg border-t border-amber-200 p-2 flex flex-col sm:flex-row justify-between items-center gap-1.5">
+                                <div class="bg-slate-800 text-white text-xs px-2 py-1 rounded flex items-center">
+                                    <span class="font-bold uppercase mr-1 opacity-80">Soma (Σ):</span>
+                                    <span id="soma-quadrados" class="font-mono font-bold text-trena">0.0000</span>
+                                </div>
+                                
+                                <div class="bg-white px-3 py-1 rounded-lg shadow-sm border-b-2 border-amber-500 flex items-center">
+                                    <p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest mr-2">Resultado (σ²)</p>
+                                    <p class="text-xl font-black text-slate-800 leading-none"><span id="resultado-variancia">0.0000</span><span class="text-xs text-slate-500 font-normal ml-0.5">m²</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-slate-50 flex-shrink-0 flex justify-between items-center border-t border-slate-200">
+                        <button onclick="setStep(3)" class="text-slate-500 hover:text-slate-800 font-bold flex items-center text-xs">
+                            <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i> Moda
+                        </button>
+                        <button onclick="setStep(5)" class="bg-slate-900 hover:bg-slate-800 text-trena font-bold py-1 px-3 rounded-full flex items-center transition-all shadow-sm text-xs group">
+                            Desvio <i data-lucide="arrow-right" class="w-3 h-3 ml-1 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TELA 5: DESVIO PADRÃO ==================== -->
+            <div id="screen-5" class="screen">
+                <div class="bg-white rounded-xl shadow-lg border border-slate-200 slide-up flex flex-col h-full overflow-hidden relative">
+                    <div class="absolute right-3 top-0 h-2 w-1 ruler-vertical border-b border-x border-slate-800 pointer-events-none"></div>
+
+                    <div class="p-2 flex-shrink-0 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="text-base font-black text-slate-800 flex items-center m-0">
+                            <span class="bg-rose-100 text-rose-600 p-1 rounded-lg mr-2"><i data-lucide="move-horizontal" class="w-4 h-4"></i></span>
+                            4. Desvio Padrão (σ)
+                        </h2>
+                    </div>
+
+                    <div class="flex-1 min-h-0 p-2 overflow-y-auto flex flex-col justify-center">
+                        <div class="bg-rose-50/50 p-3 rounded-lg border border-rose-200 text-center max-w-3xl mx-auto w-full">
+                            <p class="text-slate-700 mb-2 text-xs">
+                                A variância (m²) não faz sentido prático. Aplicamos a <strong class="text-rose-700">raiz quadrada</strong> para voltar a (m).
+                            </p>
+
+                            <div class="flex flex-col items-center justify-center gap-2 mb-2">
+                                <div class="bg-white px-3 py-1.5 rounded-lg shadow-sm border border-rose-100 flex items-center">
+                                    <span class="text-lg font-serif text-slate-800 font-bold mr-1">σ = √</span>
+                                    <span class="border-t-2 border-slate-800 pt-0.5 font-mono text-base" id="radicando-desvio">0.0000</span>
+                                </div>
+                                
+                                <div class="bg-slate-800 text-white py-2 px-4 rounded-lg shadow-md border-b-2 border-rose-500">
+                                    <p class="text-[8px] text-rose-300 font-bold uppercase tracking-widest mb-0.5">Desvio Padrão</p>
+                                    <p class="text-3xl font-black text-trena leading-none"><span id="resultado-desvio">0.00</span><span class="text-xs text-white font-normal ml-0.5">m</span></p>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-2 rounded-lg shadow-sm text-left border border-slate-200">
+                                <h4 class="font-bold text-slate-800 mb-1 flex items-center uppercase tracking-wide text-[9px]">
+                                    <i data-lucide="info" class="w-3 h-3 mr-1 text-blue-500"></i> Interpretação PIBID
+                                </h4>
+                                <p class="text-slate-600 text-xs mb-2 leading-snug">
+                                    As alturas desta turma se afastam, em média, <strong class="text-rose-600" id="txt-desvio">0.00m</strong> em relação à média geral de <strong class="text-blue-600" id="txt-media">0.00m</strong>.
+                                </p>
+                                <div class="p-1.5 bg-slate-50 rounded-lg border border-slate-100 flex justify-center items-center gap-2 font-mono font-bold text-xs">
+                                    <div class="bg-white px-2 py-0.5 rounded border border-slate-300 shadow-sm text-slate-700" id="intervalo-min">0.00m</div>
+                                    <span class="text-slate-400 font-sans text-[8px] uppercase">Até</span>
+                                    <div class="bg-white px-2 py-0.5 rounded border border-slate-300 shadow-sm text-slate-700" id="intervalo-max">0.00m</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 bg-slate-50 flex-shrink-0 flex justify-between items-center border-t border-slate-200">
+                        <button onclick="setStep(4)" class="text-slate-500 hover:text-slate-800 font-bold flex items-center text-xs">
+                            <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i> Variância
+                        </button>
+                        <button onclick="resetApp()" class="bg-trena hover:bg-trena-dark text-slate-900 border border-slate-900 font-black py-1 px-3 rounded-full flex items-center transition-all shadow-sm text-xs">
+                            <i data-lucide="refresh-ccw" class="w-3 h-3 mr-1"></i> Nova Turma
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Inicializar Ícones
+        lucide.createIcons();
+
+        // Estado Global
+        let currentStep = 0;
+        let heights = [];
+
+        // Elementos DOM principais
+        const screens = document.querySelectorAll('.screen');
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const stepDots = document.querySelectorAll('.step-dot');
+
+        // Navegação
+        function setStep(step) {
+            currentStep = step;
+            
+            // Controle de visualização das telas
+            screens.forEach((el, index) => {
+                if (index === step) {
+                    el.classList.add('active');
+                    // Recria a animação
+                    el.classList.remove('slide-up');
+                    void el.offsetWidth; // Trigger reflow
+                    el.classList.add('slide-up');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+
+            // Controle da barra de progresso
+            if (step === 0) {
+                progressContainer.classList.add('hidden');
+            } else {
+                progressContainer.classList.remove('hidden');
+                
+                // Calcula porcentagem da barra
+                const percentage = ((step - 1) / 4) * 100;
+                progressBar.style.width = `${percentage}%`;
+
+                // Atualiza cores das bolinhas
+                stepDots.forEach(dot => {
+                    const dotStep = parseInt(dot.getAttribute('data-step'));
+                    const circle = dot.querySelector('div');
+                    const label = dot.querySelector('span');
+                    
+                    if (dotStep <= step) {
+                        circle.className = 'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 border-slate-800 bg-trena text-slate-900 transition-colors duration-300';
+                        label.className = 'text-[8px] mt-0.5 font-bold text-slate-800 uppercase transition-colors';
+                    } else {
+                        circle.className = 'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs border-2 border-slate-300 bg-white text-slate-400 transition-colors duration-300';
+                        label.className = 'text-[8px] mt-0.5 font-bold text-slate-400 uppercase transition-colors';
+                    }
+                });
+            }
+            
+            // Se for para as telas de resultado, garante que os dados estão atualizados
+            if(step > 1) updateAllMaths();
+        }
+
+        // Formulário Adicionar Altura
+        document.getElementById('form-altura').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const input = document.getElementById('input-altura');
+            const rawValue = input.value;
+            const formattedValue = rawValue.replace(',', '.');
+            const value = parseFloat(formattedValue);
+
+            if (!isNaN(value) && value > 0 && value < 3) {
+                heights.push(value);
+                input.value = '';
+                updateUI();
+                
+                // Scroll automático para a nova medida
+                const listaEl = document.getElementById('lista-alturas');
+                setTimeout(() => { listaEl.scrollTop = listaEl.scrollHeight; }, 50);
+            } else {
+                alert("Por favor, insira uma altura válida em metros (ex: 1.75 ou 1,75).");
+            }
+            
+            // Mantém foco no input para digitação rápida
+            input.focus();
+        });
+
+        function removeHeight(index) {
+            heights.splice(index, 1);
+            updateUI();
+        }
+
+        function resetApp() {
+            heights = [];
+            updateUI();
+            setStep(0);
+        }
+
+        // Funções Matemáticas Core
+        function getMean() {
+            if (heights.length === 0) return 0;
+            const sum = heights.reduce((a, b) => a + b, 0);
+            return sum / heights.length;
+        }
+
+        function getMode() {
+            if (heights.length === 0) return [];
+            const freq = {};
+            let maxFreq = 0;
+            
+            heights.forEach(h => {
+                freq[h] = (freq[h] || 0) + 1;
+                if (freq[h] > maxFreq) maxFreq = freq[h];
+            });
+
+            if (maxFreq === 1) return []; // Amodal
+
+            return Object.keys(freq)
+                .filter(k => freq[k] === maxFreq)
+                .map(Number);
+        }
+
+        function getVariance() {
+            if (heights.length === 0) return 0;
+            const m = getMean();
+            const sumSq = heights.reduce((acc, val) => acc + Math.pow(val - m, 2), 0);
+            return sumSq / heights.length;
+        }
+
+        function getStdDev() {
+            return Math.sqrt(getVariance());
+        }
+
+        // Atualização da Interface (Master Function)
+        function updateUI() {
+            // 1. Atualiza Lista de Alturas (Tela Média)
+            const listEl = document.getElementById('lista-alturas');
+            document.getElementById('contador-alunos').innerText = `n = ${heights.length}`;
+            
+            if (heights.length === 0) {
+                listEl.innerHTML = '<div class="h-full flex items-center justify-center"><p class="text-slate-400 text-xs italic text-center">Nenhuma medida.</p></div>';
+                document.getElementById('container-calculo-media').classList.add('hidden');
+                
+                // Desabilitar botão avançar
+                const btnAvancar = document.getElementById('btn-avancar-media');
+                btnAvancar.disabled = true;
+                btnAvancar.className = 'bg-slate-200 text-slate-400 font-bold py-1 px-3 rounded-full flex items-center transition-all cursor-not-allowed text-xs';
+                btnAvancar.innerHTML = 'Inserir 2+ <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>';
+                
+            } else {
+                listEl.innerHTML = '<ul class="space-y-1">' + heights.map((h, i) => `
+                    <li class="flex justify-between items-center bg-white py-1 px-2 rounded shadow-sm border border-slate-100 hover:border-slate-300 transition-colors">
+                        <span class="font-bold text-slate-700 text-xs">A${i + 1}: <span class="font-mono text-blue-600 font-black">${h.toFixed(2)}m</span></span>
+                        <button onclick="removeHeight(${i})" class="text-slate-300 hover:text-red-500 transition-colors p-0.5 rounded hover:bg-red-50" title="Remover">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                    </li>
+                `).join('') + '</ul>';
+
+                // Mostrar calculo em tempo real
+                document.getElementById('container-calculo-media').classList.remove('hidden');
+                
+                // Formatação da fórmula visual
+                const somaStr = heights.length > 5 
+                    ? heights.slice(0, 4).map(h => h.toFixed(2)).join(' + ') + ' + ... + ' + heights[heights.length-1].toFixed(2)
+                    : heights.map(h => h.toFixed(2)).join(' + ');
+                
+                document.getElementById('soma-string-media').innerText = somaStr;
+                document.getElementById('denominador-media').innerText = heights.length;
+                document.getElementById('resultado-media').innerText = getMean().toFixed(2);
+
+                // Habilitar botão avançar se n >= 2
+                const btnAvancar = document.getElementById('btn-avancar-media');
+                if(heights.length >= 2) {
+                    btnAvancar.disabled = false;
+                    btnAvancar.className = 'bg-slate-900 hover:bg-slate-800 text-trena font-bold py-1 px-3 rounded-full flex items-center transition-all shadow-sm text-xs group';
+                    btnAvancar.innerHTML = 'Avançar <i data-lucide="arrow-right" class="w-3 h-3 ml-1 group-hover:translate-x-1 transition-transform"></i>';
+                } else {
+                    btnAvancar.disabled = true;
+                    btnAvancar.className = 'bg-slate-200 text-slate-400 font-bold py-1 px-3 rounded-full flex items-center transition-all cursor-not-allowed text-xs';
+                    btnAvancar.innerHTML = 'Inserir 2+ <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>';
+                }
+            }
+            
+            // Re-renderiza icones dinâmicos
+            lucide.createIcons();
+            
+            // Atualiza cálculos pesados se necessário
+            updateAllMaths();
+        }
+
+        // Atualiza Moda, Variância e Desvio Padrão
+        function updateAllMaths() {
+            if(heights.length === 0) return;
+
+            // --- Moda ---
+            const mode = getMode();
+            const modeContainer = document.getElementById('container-rol-moda');
+            const sorted = [...heights].sort((a,b) => a-b);
+            
+            modeContainer.innerHTML = sorted.map(h => {
+                const isMode = mode.includes(h);
+                return `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono border ${isMode ? 'bg-emerald-500 border-emerald-600 text-white font-black shadow-sm transform scale-105' : 'bg-white border-slate-200 text-slate-600'}">${h.toFixed(2)}</span>`;
+            }).join('');
+
+            const resModa = document.getElementById('resultado-moda');
+            const tipoModa = document.getElementById('tipo-moda');
+            
+            if (mode.length === 0) {
+                resModa.innerHTML = '<span class="text-xl text-slate-400">N/A</span>';
+                tipoModa.innerText = 'Amodal';
+                tipoModa.className = 'text-slate-500 font-bold bg-slate-100 inline-block px-2 py-0.5 rounded-full text-[8px] uppercase border border-slate-200';
+            } else {
+                resModa.innerText = mode.map(m => m.toFixed(2)).join(' e ') + 'm';
+                const typeText = mode.length === 1 ? 'Unimodal' : mode.length === 2 ? 'Bimodal' : 'Multimodal';
+                tipoModa.innerText = typeText;
+                tipoModa.className = 'text-emerald-700 font-bold bg-emerald-100 inline-block px-2 py-0.5 rounded-full text-[8px] uppercase border border-emerald-200';
+            }
+
+            // --- Variância ---
+            const mean = getMean();
+            document.getElementById('ref-media-variancia').innerText = mean.toFixed(2) + 'm';
+            
+            const tbody = document.getElementById('tabela-variancia');
+            let somaQuad = 0;
+            
+            tbody.innerHTML = heights.map((h, i) => {
+                const diff = h - mean;
+                const sq = Math.pow(diff, 2);
+                somaQuad += sq;
+                return `
+                    <tr class="bg-white hover:bg-amber-50 transition-colors border-b border-amber-50">
+                        <td class="px-2 py-1 font-bold text-slate-600 text-[9px]">A${i+1}</td>
+                        <td class="px-2 py-1 font-mono font-bold text-blue-600 text-xs">${h.toFixed(2)}</td>
+                        <td class="px-2 py-1 font-mono text-slate-600 hidden sm:table-cell text-xs">${diff > 0 ? '+' : ''}${diff.toFixed(4)}</td>
+                        <td class="px-2 py-1 font-mono font-bold text-amber-700 bg-amber-50/50 text-xs">${sq.toFixed(4)}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            document.getElementById('soma-quadrados').innerText = somaQuad.toFixed(4);
+            const varResult = somaQuad / heights.length;
+            document.getElementById('resultado-variancia').innerText = varResult.toFixed(4);
+
+            // --- Desvio Padrão ---
+            document.getElementById('radicando-desvio').innerText = varResult.toFixed(4);
+            const stdDev = Math.sqrt(varResult);
+            document.getElementById('resultado-desvio').innerText = stdDev.toFixed(2);
+            
+            document.getElementById('txt-desvio').innerText = stdDev.toFixed(2) + 'm';
+            document.getElementById('txt-media').innerText = mean.toFixed(2) + 'm';
+            document.getElementById('intervalo-min').innerText = (mean - stdDev).toFixed(2) + 'm';
+            document.getElementById('intervalo-max').innerText = (mean + stdDev).toFixed(2) + 'm';
+        }
+
+        // Inicia na tela splash
+        setStep(0);
+    </script>
+</body>
+</html>
